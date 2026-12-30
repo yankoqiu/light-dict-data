@@ -1,0 +1,6 @@
+/dist/
+/target/
+/sources/
+*.sqlite*
+*.zip
+*.tar.gz

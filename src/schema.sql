@@ -1,0 +1,10 @@
+CREATE TABLE entry (
+ id INTEGER PRIMARY KEY,
+ headword TEXT NOT NULL,
+ normalized TEXT NOT NULL,
+ pos TEXT NOT NULL,
+ senses TEXT NOT NULL
+);
+CREATE TABLE form (surface TEXT NOT NULL, entry_id INTEGER NOT NULL REFERENCES entry, relation TEXT NOT NULL);
+CREATE TABLE zh_term (term TEXT NOT NULL, entry_id INTEGER NOT NULL REFERENCES entry);
+CREATE TABLE accent (entry_id INTEGER NOT NULL REFERENCES entry, locale TEXT NOT NULL, ipa TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(entry_id, locale));

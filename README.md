@@ -1,0 +1,37 @@
+# 轻词离线词典
+
+这里提供[轻词](https://github.com/yankoqiu/light-dict)可直接读取的 SQLite 英英词典。日常查词建议先选 Open English Wordnet。两部词典的释义有重叠，可按需安装。
+
+[下载词典](https://github.com/yankoqiu/light-dict-data/releases/latest) · [版本清单](manifest.json) · [来源与许可](licenses/)
+
+| 词典 | 词头数 | 数据与许可 |
+| --- | ---: | --- |
+| Open English Wordnet 2026 | 128,063 | [标准版 WNDB](https://en-word.net/downloads)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[原始声明](licenses/oewn-2026.txt) |
+| WordNet 3.1 | 148,897 | [WNDB 原包](https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz)，[使用条款](https://wordnet.princeton.edu/license-and-commercial-use)，[原始声明](licenses/wordnet.txt) |
+
+## 下载与校验
+
+在轻词的「我的词典」中选择下载。手动下载时，选择 Release 中以 `.sqlite.zip` 结尾的文件。同一版本的 `checksums.sha256` 列出压缩包和清单的 SHA-256。可用 PowerShell 的 `Get-FileHash 文件名 -Algorithm SHA256` 核对。解压后还可以用清单中的 `databaseSha256` 检查数据库。
+
+压缩包包含一份 SQLite 和一份 `LICENSE.txt`。同一份声明也在数据库的 `license` 表中。词头数按大小写区分，同一词头的多个义项合并为一条。转换保留英文释义和示例文本，增加词性标记、检索索引和常见拼写变体。原始数据中的语义关系网络未纳入此查词索引。
+
+## 构建与发布
+
+安装 Rust 工具链、curl 和 tar，在仓库根目录运行以下命令。复现旧版时先检出对应的 Git 标签，并使用该标签的版本号。
+
+```sh
+cargo test --locked
+cargo run --locked -- 2026.12.31
+```
+
+构建程序从官网获取数据，复用 `sources/` 中校验通过的缓存。原包的 SHA-256 固定在 [src/main.rs](src/main.rs) 中。核对词头数、样词查询和 SQLite 完整性后，程序生成 `manifest.json`、`licenses/`、`dist/*.sqlite.zip` 和 `dist/checksums.sha256`。Git 只跟踪构建代码、清单和说明。
+
+1. 更新数据时，先核对上游再分发条款、原包和预期词头数。使用新的版本号重新构建，保留历史版本。
+2. 审阅并提交清单、许可和代码，推送到 `main`。在已登录 GitHub CLI 的 PowerShell 中运行 `./scripts/draft.ps1` 创建草稿。
+3. 检查草稿附件和说明，发布后匿名下载并验证。将已验证的 `manifest.json` 同步到轻词的 `data/releases.json`，运行应用端下载和备用来源测试。
+
+## 数据署名
+
+Open English Wordnet 2026 Copyright 2026 by the Open English Wordnet team. WordNet 3.1 Copyright 2011 by Princeton University. All rights reserved.
+
+以上为轻词项目制作的格式转换版。各词典保留原作者的版权和许可，分发时请随附对应的完整声明。

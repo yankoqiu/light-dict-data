@@ -1,0 +1,34 @@
+{
+  "books": [
+    {
+      "bytes": 9055697,
+      "databaseBytes": 24088576,
+      "databaseSha256": "a99f329d4ad850e03296a700a66ff0b4bea3a62580d6737efc40dc63a4adb07a",
+      "entries": 128063,
+      "file": "oewn-2026.sqlite.zip",
+      "id": "oewn-2026",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "fc54c782d318e40ea3734969fccb7c80b8e1ddbfaa139ec5520059dc17708295",
+      "source": "https://en-word.net/downloads/english-wordnet-2026.zip",
+      "sourceSha256": "8a53511788bc8c93192bb4abb27a9a0bc257cebe09bfece2a1f6b364d350fb20",
+      "title": "Open English Wordnet 2026",
+      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31/oewn-2026.sqlite.zip"
+    },
+    {
+      "bytes": 10158338,
+      "databaseBytes": 26714112,
+      "databaseSha256": "6f998eaa8e2a94bc587390469f69cf62dd96e916486e641226bd591e9b903d4a",
+      "entries": 148897,
+      "file": "wordnet.sqlite.zip",
+      "id": "wordnet",
+      "license": "https://wordnet.princeton.edu/license-and-commercial-use",
+      "sha256": "4ca5f94d72303925bfae19c5df160ee03d3c03542de81f645fc62e3a1cbdcd3d",
+      "source": "https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz",
+      "sourceSha256": "3f7d8be8ef6ecc7167d39b10d66954ec734280b5bdcd57f7d9eafe429d11c22a",
+      "title": "WordNet 3.1",
+      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31/wordnet.sqlite.zip"
+    }
+  ],
+  "schema": 1,
+  "version": "2026.12.31"
+}

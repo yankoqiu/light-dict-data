@@ -1,0 +1,276 @@
+//! Build the two pinned WordNet editions using their upstream WNDB files.
+use rusqlite::{Connection, params};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    error::Error,
+    fs::{self, File},
+    io::{Cursor, Read, Write},
+    path::Path,
+    process::Command,
+};
+use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+type Entries = BTreeMap<String, String>;
+const REPO: &str = "https://github.com/yankoqiu/light-dict-data";
+
+struct Edition {
+    id: &'static str,
+    title: &'static str,
+    url: &'static str,
+    digest: &'static str,
+    license: &'static str,
+    count: usize,
+    example: &'static str,
+}
+
+const BOOKS: [Edition; 2] = [
+    Edition {
+        id: "oewn-2026",
+        title: "Open English Wordnet 2026",
+        url: "https://en-word.net/downloads/english-wordnet-2026.zip",
+        digest: "8a53511788bc8c93192bb4abb27a9a0bc257cebe09bfece2a1f6b364d350fb20",
+        license: "https://creativecommons.org/licenses/by/4.0/",
+        count: 128063,
+        example: "rizz",
+    },
+    Edition {
+        id: "wordnet",
+        title: "WordNet 3.1",
+        url: "https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz",
+        digest: "3f7d8be8ef6ecc7167d39b10d66954ec734280b5bdcd57f7d9eafe429d11c22a",
+        license: "https://wordnet.princeton.edu/license-and-commercial-use",
+        count: 148897,
+        example: "light",
+    },
+];
+
+fn sha(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut output = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        write!(output, "{byte:02x}").unwrap();
+    }
+    output
+}
+
+fn source(book: &Edition) -> Result<String> {
+    let path = format!("sources/{}", book.url.rsplit('/').next().unwrap());
+    if !Path::new(&path).exists() {
+        let output = Command::new("curl")
+            .args(["--fail", "--proto", "=https", "--retry", "2", book.url])
+            .output()?;
+        if !output.status.success() || sha(&output.stdout) != book.digest {
+            return Err(format!("Download or SHA-256 verification failed for {}", book.url).into());
+        }
+        fs::write(&path, output.stdout)?;
+    }
+    if sha(&fs::read(&path)?) != book.digest {
+        return Err(format!("Wrong SHA-256 for {path}").into());
+    }
+    Ok(path)
+}
+
+fn read_part(path: &str, part: &str) -> Result<String> {
+    if path.ends_with(".zip") {
+        let mut archive = ZipArchive::new(File::open(path)?)?;
+        let mut text = String::new();
+        archive
+            .by_name(&format!("oewn2026/data.{part}"))?
+            .read_to_string(&mut text)?;
+        Ok(text)
+    } else {
+        let result = Command::new("tar")
+            .args(["-xOzf", path, &format!("dict/data.{part}")])
+            .output()?;
+        if !result.status.success() {
+            return Err(format!("Missing {part} in {path}").into());
+        }
+        Ok(String::from_utf8(result.stdout)?)
+    }
+}
+
+fn collect(text: &str, entries: &mut Entries) -> Result<()> {
+    for line in text
+        .lines()
+        .filter(|s| !s.is_empty() && !s.starts_with(' '))
+    {
+        let (record, gloss) = line.split_once('|').ok_or("missing gloss")?;
+        let mut fields = record.split_ascii_whitespace();
+        let pos = match fields.nth(2) {
+            Some("n") => "n.",
+            Some("v") => "v.",
+            Some("a" | "s") => "adj.",
+            Some("r") => "adv.",
+            _ => return Err("unknown part of speech".into()),
+        };
+        let count = u8::from_str_radix(fields.next().ok_or("missing count")?, 16)?;
+        for _ in 0..count {
+            let lemma = fields.next().ok_or("missing word")?;
+            fields.next().ok_or("missing lex_id")?;
+            let word = ["(a)", "(p)", "(ip)"]
+                .iter()
+                .find_map(|suffix| lemma.strip_suffix(suffix))
+                .unwrap_or(lemma)
+                .replace('_', " ");
+            let senses = entries.entry(word).or_default();
+            if !senses.is_empty() {
+                senses.push('\n');
+            }
+            senses.push_str(pos);
+            senses.push(' ');
+            senses.push_str(gloss.trim());
+        }
+    }
+    Ok(())
+}
+
+fn index(book: &Edition, entries: Entries, notice: &str) -> Result<Vec<u8>> {
+    let mut db = Connection::open_in_memory()?;
+    let tx = db.transaction()?;
+    tx.execute_batch(include_str!("schema.sql"))?;
+    {
+        let mut insert = tx.prepare("INSERT INTO entry VALUES(NULL,?1,?2,'',?3)")?;
+        let mut zh = tx.prepare("INSERT INTO zh_term VALUES(?1,?2)")?;
+        for (word, senses) in entries {
+            let head = word.trim();
+            let key = head
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .replace('’', "'")
+                .to_lowercase();
+            let senses = senses.trim().replace("\\n", "\n");
+            insert.execute(params![head, key, senses])?;
+            let id = tx.last_insert_rowid();
+            for term in senses
+                .split(|c| !matches!(c,'㐀'..='䶿'|'一'..='鿿'|'𠀀'..='𯨟'))
+                .filter(|s| !s.is_empty() && s.chars().count() <= 12)
+            {
+                zh.execute(params![term, id])?;
+            }
+        }
+    }
+    tx.execute_batch(include_str!("indexes.sql"))?;
+    for (a, b) in [
+        ("color", "colour"),
+        ("center", "centre"),
+        ("favorite", "favourite"),
+        ("organize", "organise"),
+        ("theater", "theatre"),
+        ("behavior", "behaviour"),
+    ] {
+        tx.execute("INSERT INTO form SELECT CASE normalized WHEN ?1 THEN ?2 ELSE ?1 END,id,'拼写变体' FROM entry WHERE normalized IN (?1,?2)", [a,b])?;
+    }
+    tx.execute_batch("CREATE TABLE license(notice TEXT)")?;
+    tx.execute("INSERT INTO license VALUES(?1)", [notice])?;
+    tx.commit()?;
+    let count: usize = db.query_row("SELECT count(*) FROM entry", [], |r| r.get(0))?;
+    let check: String = db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+    let sample: String = db.query_row(
+        "SELECT senses FROM entry WHERE normalized=?1",
+        [book.example],
+        |r| r.get(0),
+    )?;
+    if count != book.count || check != "ok" || sample.is_empty() {
+        return Err(format!("{} validation failed ({count} entries, {check})", book.id).into());
+    }
+    Ok(db.serialize(rusqlite::MAIN_DB)?.to_vec())
+}
+
+fn package(book: &Edition, version: &str) -> Result<Value> {
+    let id = book.id;
+    let path = source(book)?;
+    let mut entries = Entries::new();
+    let mut notice = String::new();
+    for part in ["noun", "verb", "adj", "adv"] {
+        let text = read_part(&path, part)?;
+        if part == "noun" {
+            let header = text
+                .lines()
+                .take_while(|line| line.starts_with(' '))
+                .map(str::trim_end)
+                .collect::<Vec<_>>()
+                .join("\n");
+            if !header.contains("Copyright 2011") {
+                return Err("missing WordNet notice".into());
+            }
+            notice = format!(
+                "{}\nSource: {}\nLicense: {}\n\nConverted for LightDict {version} by the light-dict-data project.\nWNDB lemmas and glosses grouped by headword, with part-of-speech labels,\nexample text and spelling aliases in a SQLite search index.\nBuild instructions: {REPO}/tree/{version}\n\nOriginal notice:\n{header}\n",
+                book.title, book.url, book.license
+            );
+        }
+        collect(&text, &mut entries)?;
+    }
+    let db = index(book, entries, &notice)?;
+    fs::write(format!("licenses/{id}.txt"), &notice)?;
+    let file = format!("{id}.sqlite.zip");
+    let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
+    let options = SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .last_modified_time(zip::DateTime::default());
+    archive.start_file(format!("{id}.sqlite"), options)?;
+    archive.write_all(&db)?;
+    archive.start_file("LICENSE.txt", options)?;
+    archive.write_all(notice.as_bytes())?;
+    let bytes = archive.finish()?.into_inner();
+    fs::write(format!("dist/{file}"), &bytes)?;
+    println!("{file}: {} entries, {} bytes", book.count, bytes.len());
+    Ok(json!({
+        "id":id, "title":book.title, "entries":book.count,
+        "file":file, "url":format!("{REPO}/releases/download/{version}/{file}"),
+        "sha256":sha(&bytes), "bytes":bytes.len(),
+        "databaseSha256":sha(&db), "databaseBytes":db.len(),
+        "source":book.url, "sourceSha256":book.digest, "license":book.license
+    }))
+}
+
+fn main() -> Result<()> {
+    let version = std::env::args()
+        .nth(1)
+        .ok_or("usage: cargo run --locked -- YYYY.MM.DD")?;
+    if version.split('.').count() < 3
+        || !version
+            .split('.')
+            .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return Err("invalid release version".into());
+    }
+    for dir in ["sources", "dist", "licenses"] {
+        fs::create_dir_all(dir)?;
+    }
+    let mut books = Vec::new();
+    let mut sums = String::new();
+    for book in &BOOKS {
+        let record = package(book, &version)?;
+        sums.push_str(&format!(
+            "{}  {}\n",
+            record["sha256"].as_str().unwrap(),
+            record["file"].as_str().unwrap()
+        ));
+        books.push(record);
+    }
+    let manifest =
+        serde_json::to_string_pretty(&json!({"schema":1, "version":version, "books":books}))?
+            + "\n";
+    fs::write("manifest.json", &manifest)?;
+    sums.push_str(&format!("{}  manifest.json\n", sha(manifest.as_bytes())));
+    fs::write("dist/checksums.sha256", sums)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_multiple_senses_and_phrases() {
+        let mut words = Entries::new();
+        collect("  1 License\n000001 00 s 02 ready(p) 0 all_set(ip) 1 000 | prepared\n000002 00 v 01 ready 0 000 | prepare for use\n", &mut words).unwrap();
+        assert_eq!(words["all set"], "adj. prepared");
+        assert_eq!(words["ready"], "adj. prepared\nv. prepare for use");
+        assert!(collect("000003 00 n 02 light 0 | truncated", &mut words).is_err());
+    }
+}
