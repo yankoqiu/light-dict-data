@@ -22,9 +22,13 @@ foreach ($book in $manifest.books) {
     $expected += "$($book.sha256)  $($book.file)"
     $notes += "- [$($book.title)](https://github.com/$repo/blob/$version/licenses/$($book.id).txt) - $($book.entries) entries"
 }
+$source = 'dist/webster.source.zip'
+$expected += "$((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant())  webster.source.zip"
+$files += $source
+$notes += '', 'Webster is a historical English-only transcription, licensed under GPL v2. The editable JSON and license are included in webster.source.zip.'
 $expected += "$((Get-FileHash manifest.json -Algorithm SHA256).Hash.ToLowerInvariant())  manifest.json"
 if ((Compare-Object $expected (Get-Content dist/checksums.sha256))) { throw 'Stale checksums' }
 $files += 'manifest.json', 'dist/checksums.sha256'
-$notes += '', 'Each ZIP includes a SQLite database and its license notice. Verify the download against checksums.sha256.'
+$notes += '', 'Each .sqlite.zip includes a SQLite database and its license notice. Verify the download against checksums.sha256.'
 gh release create $version @files --repo $repo --target $commit --title "LightDict Data $version" --notes ($notes -join [Environment]::NewLine) --draft
 if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed' }

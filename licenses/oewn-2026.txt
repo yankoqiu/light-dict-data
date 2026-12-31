@@ -2,10 +2,10 @@ Open English Wordnet 2026
 Source: https://en-word.net/downloads/english-wordnet-2026.zip
 License: https://creativecommons.org/licenses/by/4.0/
 
-Converted for LightDict 2026.12.31 by the light-dict-data project.
+Converted for LightDict 2026.12.31.1 by the light-dict-data project.
 WNDB lemmas and glosses grouped by headword, with part-of-speech labels,
 example text and spelling aliases in a SQLite search index.
-Build instructions: https://github.com/yankoqiu/light-dict-data/tree/2026.12.31
+Build instructions: https://github.com/yankoqiu/light-dict-data/tree/2026.12.31.1
 
 Original notice:
   1 This software and database is being provided to you, the LICENSEE, by

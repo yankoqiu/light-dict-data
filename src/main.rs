@@ -1,4 +1,4 @@
-//! Build the two pinned WordNet editions using their upstream WNDB files.
+//! Build pinned WordNet editions and the historical Webster transcription.
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -26,7 +26,7 @@ struct Edition {
     example: &'static str,
 }
 
-const BOOKS: [Edition; 2] = [
+const BOOKS: [Edition; 3] = [
     Edition {
         id: "oewn-2026",
         title: "Open English Wordnet 2026",
@@ -44,6 +44,15 @@ const BOOKS: [Edition; 2] = [
         license: "https://wordnet.princeton.edu/license-and-commercial-use",
         count: 148897,
         example: "light",
+    },
+    Edition {
+        id: "webster",
+        title: "Webster's Unabridged Dictionary (historical English edition)",
+        url: "https://raw.githubusercontent.com/matthewreagan/WebstersEnglishDictionary/6fb9c92420c3a323e74ffb9d577409f4431cc42a/dictionary_compact.json",
+        digest: "16b12847a47cc1202e5e40a3a44b9ed2f749d23c0a5f0ad11fcbd4e8c6c3e33d",
+        license: "https://github.com/matthewreagan/WebstersEnglishDictionary/tree/6fb9c92420c3a323e74ffb9d577409f4431cc42a#license",
+        count: 102217,
+        example: "rain",
     },
 ];
 
@@ -180,13 +189,11 @@ fn index(book: &Edition, entries: Entries, notice: &str) -> Result<Vec<u8>> {
     Ok(db.serialize(rusqlite::MAIN_DB)?.to_vec())
 }
 
-fn package(book: &Edition, version: &str) -> Result<Value> {
-    let id = book.id;
-    let path = source(book)?;
+fn wordnet(book: &Edition, version: &str, path: &str) -> Result<(Entries, String)> {
     let mut entries = Entries::new();
     let mut notice = String::new();
     for part in ["noun", "verb", "adj", "adv"] {
-        let text = read_part(&path, part)?;
+        let text = read_part(path, part)?;
         if part == "noun" {
             let header = text
                 .lines()
@@ -204,6 +211,54 @@ fn package(book: &Edition, version: &str) -> Result<Value> {
         }
         collect(&text, &mut entries)?;
     }
+    Ok((entries, notice))
+}
+
+fn webster(book: &Edition, version: &str, path: &str) -> Result<(Entries, String)> {
+    let json = fs::read(path)?;
+    let entries: Entries = serde_json::from_slice(&json)?;
+    if entries
+        .iter()
+        .any(|(w, s)| w.trim().is_empty() || s.trim().is_empty())
+    {
+        return Err("empty Webster headword or definition".into());
+    }
+    let notice = format!(
+        "{}\nHistorical English-only text. Some definitions are incomplete or obsolete.\n\n\
+         Transcription from Project Gutenberg. JSON produced by Matt Reagan.\n\
+         Source: {}\nUpstream license: {}\n\n\
+         Modified on {} by the light-dict-data project for LightDict {version}.\n\
+         Converted JSON to a SQLite search index with spelling aliases.\n\
+         Source data: {REPO}/releases/download/{version}/webster.source.zip\n\
+         Build scripts: {REPO}/tree/{version}\n\n\
+         The JSON and derived index are distributed under the GNU GPL version 2,\n\
+         without any warranty. The full license follows.\n\n{}",
+        book.title,
+        book.url,
+        book.license,
+        version.split('.').take(3).collect::<Vec<_>>().join("-"),
+        include_str!("../licenses/GPL-2.0.txt")
+    );
+    // Ship the exact editable input separately, alongside the smaller app download.
+    let mut zip = ZipWriter::new(File::create("dist/webster.source.zip")?);
+    let options = SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .last_modified_time(zip::DateTime::default());
+    zip.start_file("dictionary_compact.json", options)?;
+    zip.write_all(&json)?;
+    zip.start_file("LICENSE.txt", options)?;
+    zip.write_all(notice.as_bytes())?;
+    zip.finish()?;
+    Ok((entries, notice))
+}
+
+fn package(book: &Edition, version: &str) -> Result<Value> {
+    let id = book.id;
+    let path = source(book)?;
+    let (entries, notice) = match id {
+        "webster" => webster(book, version, &path)?,
+        _ => wordnet(book, version, &path)?,
+    };
     let db = index(book, entries, &notice)?;
     fs::write(format!("licenses/{id}.txt"), &notice)?;
     let file = format!("{id}.sqlite.zip");
@@ -252,6 +307,11 @@ fn main() -> Result<()> {
         ));
         books.push(record);
     }
+    let source_zip = "webster.source.zip";
+    sums.push_str(&format!(
+        "{}  {source_zip}\n",
+        sha(&fs::read(format!("dist/{source_zip}"))?)
+    ));
     let manifest =
         serde_json::to_string_pretty(&json!({"schema":1, "version":version, "books":books}))?
             + "\n";

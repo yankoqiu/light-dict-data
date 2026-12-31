@@ -1,34 +1,48 @@
 {
   "books": [
     {
-      "bytes": 9055697,
+      "bytes": 9055701,
       "databaseBytes": 24088576,
-      "databaseSha256": "a99f329d4ad850e03296a700a66ff0b4bea3a62580d6737efc40dc63a4adb07a",
+      "databaseSha256": "14e9808533ec7651b2900fd00271db01a01889d0e258fc27a7a772dc188f452d",
       "entries": 128063,
       "file": "oewn-2026.sqlite.zip",
       "id": "oewn-2026",
       "license": "https://creativecommons.org/licenses/by/4.0/",
-      "sha256": "fc54c782d318e40ea3734969fccb7c80b8e1ddbfaa139ec5520059dc17708295",
+      "sha256": "d5d2f58cace48186367ba2e0fe10d9cb53e64615e422ad374a12c4eed4db8df4",
       "source": "https://en-word.net/downloads/english-wordnet-2026.zip",
       "sourceSha256": "8a53511788bc8c93192bb4abb27a9a0bc257cebe09bfece2a1f6b364d350fb20",
       "title": "Open English Wordnet 2026",
-      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31/oewn-2026.sqlite.zip"
+      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31.1/oewn-2026.sqlite.zip"
     },
     {
-      "bytes": 10158338,
+      "bytes": 10158342,
       "databaseBytes": 26714112,
-      "databaseSha256": "6f998eaa8e2a94bc587390469f69cf62dd96e916486e641226bd591e9b903d4a",
+      "databaseSha256": "75061c09f52f0ca082c142452ed2f7495010f103cb3d0e4cf8f761d623a865a0",
       "entries": 148897,
       "file": "wordnet.sqlite.zip",
       "id": "wordnet",
       "license": "https://wordnet.princeton.edu/license-and-commercial-use",
-      "sha256": "4ca5f94d72303925bfae19c5df160ee03d3c03542de81f645fc62e3a1cbdcd3d",
+      "sha256": "04e11cdef27c24d74a78e67d2af172bc1b416fcfd402dd3a093ad678b6b8d143",
       "source": "https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz",
       "sourceSha256": "3f7d8be8ef6ecc7167d39b10d66954ec734280b5bdcd57f7d9eafe429d11c22a",
       "title": "WordNet 3.1",
-      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31/wordnet.sqlite.zip"
+      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31.1/wordnet.sqlite.zip"
+    },
+    {
+      "bytes": 10838295,
+      "databaseBytes": 28336128,
+      "databaseSha256": "09757eff1ce92d77d49ada0294447a6e00e10e233f9802922c0920494f108071",
+      "entries": 102217,
+      "file": "webster.sqlite.zip",
+      "id": "webster",
+      "license": "https://github.com/matthewreagan/WebstersEnglishDictionary/tree/6fb9c92420c3a323e74ffb9d577409f4431cc42a#license",
+      "sha256": "b6cb596c374777c4f8578af66a11e61b9df26d963a32c26c3566c6d1f2d6f67b",
+      "source": "https://raw.githubusercontent.com/matthewreagan/WebstersEnglishDictionary/6fb9c92420c3a323e74ffb9d577409f4431cc42a/dictionary_compact.json",
+      "sourceSha256": "16b12847a47cc1202e5e40a3a44b9ed2f749d23c0a5f0ad11fcbd4e8c6c3e33d",
+      "title": "Webster's Unabridged Dictionary (historical English edition)",
+      "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31.1/webster.sqlite.zip"
     }
   ],
   "schema": 1,
-  "version": "2026.12.31"
+  "version": "2026.12.31.1"
 }
