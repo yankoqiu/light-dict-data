@@ -25,9 +25,9 @@ foreach ($book in $manifest.books) {
 $bilingual = Get-Content -Raw -Encoding UTF8 bilingual.json | ConvertFrom-Json
 if ($bilingual.version -ne $version) { throw 'Bilingual manifest version mismatch' }
 $titles = @{
-    'oxford' = '牛津高阶英汉双解词典（第 9 版）'
-    'merriam-webster' = '韦氏高阶英汉双解词典'
-    'cambridge' = '剑桥英汉词典'
+    'oxford' = 'Oxford Advanced Learner''s English-Chinese Dictionary (9th edition)'
+    'merriam-webster' = 'Merriam-Webster''s Advanced Learner''s English-Chinese Dictionary'
+    'cambridge' = 'Cambridge Advanced Learner''s English-Chinese Dictionary (3rd edition)'
 }
 $notes += '', 'Bilingual dictionaries (unmodified third-party FreeMdict files; publishers retain copyright):', ''
 foreach ($prop in $bilingual.books.PSObject.Properties) {
