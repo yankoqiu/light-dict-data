@@ -9,6 +9,16 @@
 | Open English Wordnet 2026 | 128,063 | [标准版 WNDB](https://en-word.net/downloads)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[原始声明](licenses/oewn-2026.txt) |
 | WordNet 3.1 | 148,897 | [WNDB 原包](https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz)，[使用条款](https://wordnet.princeton.edu/license-and-commercial-use)，[原始声明](licenses/wordnet.txt) |
 
+## 可选的离线语音包
+
+在轻词的「设置 → 语音服务」选择 Kokoro 下载。美式、英式和普通话各有男女两种音色可选。朗读在本机完成，模型按需加载。使用系统语音或自定义语音 API 时无需下载。
+
+[下载模型和词表](https://github.com/yankoqiu/light-dict-data/releases/tag/voices-v1.0) · [语音包清单](voices.json) · [Apache 2.0 许可](licenses/kokoro.txt)
+
+该包从 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) 的 Kokoro v1.0 INT8 中提取 [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 的量化模型、音色、词表和文本规范化文件，保留上游 README 和许可证。模型文件内容未修改。可使用 `scripts/voices.ps1` 校验上游压缩包并重新打包到 `dist`。模型包约 119 MB，不含可执行程序。
+
+轻词还会从上游 GitHub Releases 单独下载 [eSpeak NG 发音数据](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) 与 [sherpa-onnx v1.13.8 CPU 运行组件](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8)。全部文件经大小与 SHA-256 校验后在本机安装。按系统和处理器架构不同，总下载量约 135 到 138 MB。
+
 ## 本机导入英汉双解词典
 
 在支持本地导入的轻词版本中，打开「我的词典 → 自备词典」，按实际来源选择[导入位置](imports.json)。请自行提供有权使用的文件。这里仅列出来源，不提供出版社的词典正文。
