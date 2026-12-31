@@ -5,10 +5,10 @@ Transcription from Project Gutenberg. JSON produced by Matt Reagan.
 Source: https://raw.githubusercontent.com/matthewreagan/WebstersEnglishDictionary/6fb9c92420c3a323e74ffb9d577409f4431cc42a/dictionary_compact.json
 Upstream license: https://github.com/matthewreagan/WebstersEnglishDictionary/tree/6fb9c92420c3a323e74ffb9d577409f4431cc42a#license
 
-Modified on 2026-12-31 by the light-dict-data project for LightDict 2026.12.31.1.
+Modified on 2027-01-01 by the light-dict-data project for LightDict 2027.01.01.
 Converted JSON to a SQLite search index with spelling aliases.
-Source data: https://github.com/yankoqiu/light-dict-data/releases/download/2026.12.31.1/webster.source.zip
-Build scripts: https://github.com/yankoqiu/light-dict-data/tree/2026.12.31.1
+Source data: https://github.com/yankoqiu/light-dict-data/releases/download/2027.01.01/webster.source.zip
+Build scripts: https://github.com/yankoqiu/light-dict-data/tree/2027.01.01
 
 The JSON and derived index are distributed under the GNU GPL version 2,
 without any warranty. The full license follows.

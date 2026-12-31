@@ -1,0 +1,18 @@
+牛津、韦氏和剑桥英汉双解词典
+
+本发布中的以下文件由 FreeMdict 上的第三方分享提供，未经修改：
+- oxford.zip
+- merriam-webster.mdx
+- merriam-webster.mdd
+- cambridge.mdx
+
+版权归各出版方所有（牛津大学出版社、Merriam-Webster、剑桥大学出版社）。
+本项目未获得出版方授权或许可，不提供任何使用保证。
+请在确认自己有权下载和使用后再获取这些文件。
+
+上游来源：
+- 牛津高阶英汉双解词典（第 9 版）：https://downloads.freemdict.com/Recommend/
+- 韦氏高阶英汉双解词典：https://downloads.freemdict.com/%E5%B0%9A%E6%9C%AA%E6%95%B4%E7%90%86/%E9%9F%A6%E6%B0%8F%E5%8F%8C%E8%A7%A3/
+- 剑桥英汉词典（高阶第 3 版，简体）：https://downloads.freemdict.com/100G_Super_Big_Collection/
+
+LightDict 下载清单与校验值见 bilingual.json 和 checksums.sha256。

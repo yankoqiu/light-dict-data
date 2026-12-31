@@ -1,0 +1,37 @@
+{
+  "books": {
+    "cambridge": {
+      "edition": "高阶第 3 版 · 简体",
+      "file": {
+        "bytes": 10033411,
+        "sha256": "240917c7e54b78aa47b8735f5f676125769d34345716099fd864b7ecbf0e253e",
+        "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2027.01.01/cambridge.mdx"
+      },
+      "format": "mdx"
+    },
+    "merriam-webster": {
+      "edition": "高阶双解 · 含配套插图",
+      "file": {
+        "bytes": 23808176,
+        "sha256": "92d94db9cf7255bd4e639a77a0cc23c7b90a3eaecc41fb8bf0319243d0659cc0",
+        "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2027.01.01/merriam-webster.mdx"
+      },
+      "format": "mdx",
+      "images": {
+        "bytes": 180459542,
+        "sha256": "0a60c6e0623db740157697a9445d819484d2acc0d071fbc8a50586ddfe9170d4",
+        "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2027.01.01/merriam-webster.mdd"
+      }
+    },
+    "oxford": {
+      "edition": "第 9 版 · 含配套插图",
+      "file": {
+        "bytes": 197676070,
+        "sha256": "5c690a35839d21d8c28a99cbce7980314d49400a04d2ddc67de0d1200d194c56",
+        "url": "https://github.com/yankoqiu/light-dict-data/releases/download/2027.01.01/oxford.zip"
+      },
+      "format": "zip"
+    }
+  },
+  "version": "2027.01.01"
+}

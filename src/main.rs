@@ -1,4 +1,5 @@
-//! Build pinned WordNet editions and the historical Webster transcription.
+//! Build pinned WordNet editions, the historical Webster transcription and
+//! the bilingual dictionary downloads.
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -56,13 +57,109 @@ const BOOKS: [Edition; 3] = [
     },
 ];
 
-fn sha(bytes: &[u8]) -> String {
+struct Raw {
+    name: &'static str,
+    url: &'static str,
+    bytes: u64,
+    digest: &'static str,
+}
+
+struct Bilingual {
+    id: &'static str,
+    edition: &'static str,
+    format: &'static str,
+    file: Raw,
+    images: Option<Raw>,
+}
+
+const BILINGUAL: [Bilingual; 3] = [
+    Bilingual {
+        id: "oxford",
+        edition: "第 9 版 · 含配套插图",
+        format: "zip",
+        file: Raw {
+            name: "oxford.zip",
+            url: "https://downloads.freemdict.com/Recommend/%E7%89%9B%E6%B4%A5%E9%AB%98%E9%98%B6%E8%8B%B1%E6%B1%89%E5%8F%8C%E8%A7%A3%E8%AF%8D%E5%85%B8%EF%BC%88%E7%AC%AC9%E7%89%88%EF%BC%89-%20%E5%B8%A6%E9%AB%98%E6%B8%85%E7%89%88%E5%9B%BE%E7%89%87.zip",
+            bytes: 197676070,
+            digest: "5c690a35839d21d8c28a99cbce7980314d49400a04d2ddc67de0d1200d194c56",
+        },
+        images: None,
+    },
+    Bilingual {
+        id: "merriam-webster",
+        edition: "高阶双解 · 含配套插图",
+        format: "mdx",
+        file: Raw {
+            name: "merriam-webster.mdx",
+            url: "https://downloads.freemdict.com/%E5%B0%9A%E6%9C%AA%E6%95%B4%E7%90%86/%E9%9F%A6%E6%B0%8F%E5%8F%8C%E8%A7%A3/%E9%9F%A6%E6%B0%8F%E9%AB%98%E9%98%B6%E8%8B%B1%E6%B1%89%E5%8F%8C%E8%A7%A3%E8%AF%8D%E5%85%B8.mdx",
+            bytes: 23808176,
+            digest: "92d94db9cf7255bd4e639a77a0cc23c7b90a3eaecc41fb8bf0319243d0659cc0",
+        },
+        images: Some(Raw {
+            name: "merriam-webster.mdd",
+            url: "https://downloads.freemdict.com/%E5%B0%9A%E6%9C%AA%E6%95%B4%E7%90%86/%E9%9F%A6%E6%B0%8F%E5%8F%8C%E8%A7%A3/%E9%9F%A6%E6%B0%8F%E9%AB%98%E9%98%B6%E8%8B%B1%E6%B1%89%E5%8F%8C%E8%A7%A3%E8%AF%8D%E5%85%B8.mdd",
+            bytes: 180459542,
+            digest: "0a60c6e0623db740157697a9445d819484d2acc0d071fbc8a50586ddfe9170d4",
+        }),
+    },
+    Bilingual {
+        id: "cambridge",
+        edition: "高阶第 3 版 · 简体",
+        format: "mdx",
+        file: Raw {
+            name: "cambridge.mdx",
+            url: "https://downloads.freemdict.com/100G_Super_Big_Collection/%E8%8B%B1%E8%AF%AD/%E6%99%AE%E9%80%9A%E8%AF%8D%E5%85%B8/%5B%E8%8B%B1-%E6%B1%89%5D/%5B%E8%8B%B1-%E6%B1%89%5D%20%E5%89%91%E6%A1%A5%E9%AB%98%E9%98%B6%E8%8B%B1%E6%B1%89%E5%8F%8C%E8%A7%A3%E8%AF%8D%E5%85%B8%EF%BC%88%E7%AC%AC3%E7%89%88%EF%BC%897.3%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0/%5B%E8%8B%B1-%E6%B1%89%5D%20%E5%89%91%E6%A1%A5%E9%AB%98%E9%98%B6%E8%8B%B1%E6%B1%89%E5%8F%8C%E8%A7%A3%E8%AF%8D%E5%85%B8%EF%BC%88%E7%AC%AC3%E7%89%88%E7%AE%80%E4%BD%93%E7%89%88%EF%BC%897.3%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0.mdx",
+            bytes: 10033411,
+            digest: "240917c7e54b78aa47b8735f5f676125769d34345716099fd864b7ecbf0e253e",
+        },
+        images: None,
+    },
+];
+
+fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
-    let mut output = String::with_capacity(64);
-    for byte in Sha256::digest(bytes) {
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
         write!(output, "{byte:02x}").unwrap();
     }
     output
+}
+
+fn sha(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
+fn sha_file(path: &str) -> Result<String> {
+    let mut file = File::open(path)?;
+    let mut sha = Sha256::new();
+    let mut buf = [0u8; 128 * 1024];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        sha.update(&buf[..n]);
+    }
+    Ok(hex(&sha.finalize()))
+}
+
+fn prepare_raw(raw: &Raw) -> Result<()> {
+    let path = format!("sources/{}", raw.name);
+    if !Path::new(&path).exists() {
+        let status = Command::new("curl")
+            .args([
+                "--fail", "--proto", "=https", "--retry", "2", "-o", &path, raw.url,
+            ])
+            .status()?;
+        if !status.success() {
+            return Err(format!("Download failed for {}", raw.url).into());
+        }
+    }
+    if fs::metadata(&path)?.len() != raw.bytes || sha_file(&path)? != raw.digest {
+        return Err(format!("Wrong size or SHA-256 for {path}").into());
+    }
+    fs::copy(&path, format!("dist/{}", raw.name))?;
+    Ok(())
 }
 
 fn source(book: &Edition) -> Result<String> {
@@ -282,6 +379,33 @@ fn package(book: &Edition, version: &str) -> Result<Value> {
     }))
 }
 
+fn bilingual(version: &str, sums: &mut String) -> Result<Value> {
+    let part = |raw: &Raw| {
+        json!({
+            "url": format!("{REPO}/releases/download/{version}/{}", raw.name),
+            "bytes": raw.bytes,
+            "sha256": raw.digest,
+        })
+    };
+    let mut books = serde_json::Map::new();
+    for book in &BILINGUAL {
+        for raw in std::iter::once(&book.file).chain(book.images.iter()) {
+            prepare_raw(raw)?;
+            sums.push_str(&format!("{}  {}\n", raw.digest, raw.name));
+        }
+        let mut entry = json!({
+            "edition": book.edition,
+            "format": book.format,
+            "file": part(&book.file),
+        });
+        if let Some(images) = &book.images {
+            entry["images"] = part(images);
+        }
+        books.insert(book.id.to_owned(), entry);
+    }
+    Ok(json!({"version": version, "books": books}))
+}
+
 fn main() -> Result<()> {
     let version = std::env::args()
         .nth(1)
@@ -317,6 +441,9 @@ fn main() -> Result<()> {
             + "\n";
     fs::write("manifest.json", &manifest)?;
     sums.push_str(&format!("{}  manifest.json\n", sha(manifest.as_bytes())));
+    let bilingual = serde_json::to_string_pretty(&bilingual(&version, &mut sums)?)? + "\n";
+    fs::write("bilingual.json", &bilingual)?;
+    sums.push_str(&format!("{}  bilingual.json\n", sha(bilingual.as_bytes())));
     fs::write("dist/checksums.sha256", sums)?;
     Ok(())
 }
@@ -332,6 +459,38 @@ mod tests {
         assert_eq!(words["all set"], "adj. prepared");
         assert_eq!(words["ready"], "adj. prepared\nv. prepare for use");
         assert!(collect("000003 00 n 02 light 0 | truncated", &mut words).is_err());
+    }
+
+    #[test]
+    fn bilingual_manifest_pins_three_raw_dictionaries() {
+        let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
+        let bilingual: Value = serde_json::from_str(include_str!("../bilingual.json")).unwrap();
+        let version = manifest["version"].as_str().unwrap();
+        assert_eq!(bilingual["version"], version);
+        let books = bilingual["books"].as_object().unwrap();
+        assert_eq!(books.len(), 3);
+        let edition = |id: &str| books[id]["edition"].as_str().unwrap().to_owned();
+        assert!(edition("oxford").contains("第 9 版"));
+        assert!(edition("merriam-webster").contains("双解"));
+        assert!(edition("cambridge").contains("第 3 版"));
+        assert_eq!(books["oxford"]["format"], "zip");
+        assert!(books["oxford"].get("images").is_none());
+        for id in ["merriam-webster", "cambridge"] {
+            assert_eq!(books[id]["format"], "mdx");
+        }
+        assert!(books["merriam-webster"]["images"].is_object());
+        assert!(books["cambridge"].get("images").is_none());
+        for book in books.values() {
+            let entry = book.as_object().unwrap();
+            for part in std::iter::once(&entry["file"]).chain(entry.get("images")) {
+                let url = part["url"].as_str().unwrap();
+                assert!(url.starts_with(&format!("{REPO}/releases/download/{version}/")));
+                assert!(part["bytes"].as_u64().unwrap() > 0);
+                let digest = part["sha256"].as_str().unwrap();
+                assert_eq!(digest.len(), 64);
+                assert!(digest.bytes().all(|b| b.is_ascii_hexdigit()));
+            }
+        }
     }
 
     #[test]
