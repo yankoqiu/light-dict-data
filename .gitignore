@@ -4,3 +4,12 @@
 *.sqlite*
 *.zip
 *.tar.gz
+/private/
+*.mdx
+*.mdd
+*.MDX
+*.MDD
+!samples/light-dict.mdx
+!samples/light-dict.mdd
+*.csv
+!samples/light-dict.csv

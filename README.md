@@ -9,6 +9,21 @@
 | Open English Wordnet 2026 | 128,063 | [标准版 WNDB](https://en-word.net/downloads)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[原始声明](licenses/oewn-2026.txt) |
 | WordNet 3.1 | 148,897 | [WNDB 原包](https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz)，[使用条款](https://wordnet.princeton.edu/license-and-commercial-use)，[原始声明](licenses/wordnet.txt) |
 
+## 本机导入英汉双解词典
+
+在支持本地导入的轻词版本中，打开「我的词典 → 自备词典」，按实际来源选择[导入位置](imports.json)。请自行提供有权使用的文件。这里仅列出来源，不提供出版社的词典正文。
+
+| 选择来源 | 支持的本机文件 |
+| --- | --- |
+| 牛津高阶英汉双解词典 | MDX 或 UTF-8 CSV |
+| 韦氏高阶英汉双解词典 | MDX 或 UTF-8 CSV |
+| 剑桥英汉词典 | MDX 或 UTF-8 CSV |
+| 其他自备词典 | 个人词表或[轻词原创英汉示例](samples/README.md) |
+
+选中 MDX 主文件后，轻词会读取同目录同名 MDD 中每条释义引用的首张 PNG 或 JPEG 插图。词条仅在本机建立索引。首次体验可以下载[示例 MDX](https://raw.githubusercontent.com/yankoqiu/light-dict-data/main/samples/light-dict.mdx) 和[配套 MDD](https://raw.githubusercontent.com/yankoqiu/light-dict-data/main/samples/light-dict.mdd)，在「其他自备词典」里导入并查询 `wing`。
+
+本地导入支持无需口令的 MDX 文字词条，不执行脚本或加载外部网页。压缩包下载列表与自备词典清单分开维护。更新导入名称时，将 `imports.json` 同步到应用的 `data/imports.json`。
+
 ## 下载与校验
 
 在轻词的「我的词典」中选择下载。手动下载时，选择 Release 中以 `.sqlite.zip` 结尾的文件。同一版本的 `checksums.sha256` 列出压缩包和清单的 SHA-256。可用 PowerShell 的 `Get-FileHash 文件名 -Algorithm SHA256` 核对。解压后还可以用清单中的 `databaseSha256` 检查数据库。

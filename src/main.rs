@@ -273,4 +273,29 @@ mod tests {
         assert_eq!(words["ready"], "adj. prepared\nv. prepare for use");
         assert!(collect("000003 00 n 02 light 0 | truncated", &mut words).is_err());
     }
+
+    #[test]
+    fn private_sources_are_separate_from_the_download_catalog() {
+        let imports: Value = serde_json::from_str(include_str!("../imports.json")).unwrap();
+        let listed: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
+        for id in ["oxford", "merriam-webster", "cambridge", "user-dictionary"] {
+            assert!(imports[id].is_string());
+            assert!(
+                !listed["books"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|b| b["id"] == id)
+            );
+        }
+        let sample = mdictlib::MdxFile::open("samples/light-dict.mdx").unwrap();
+        assert_eq!(sample.len(), 5);
+        assert!(sample.entries().any(|r| r.unwrap().text().contains("翅膀")));
+        let resources = mdictlib::MddFile::open("samples/light-dict.mdd").unwrap();
+        assert_eq!(resources.len(), 1);
+        assert_eq!(
+            resources.resources().next().unwrap().unwrap().bytes(),
+            include_bytes!("../samples/wing.png")
+        );
+    }
 }
